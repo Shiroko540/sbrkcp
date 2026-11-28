@@ -1,5 +1,5 @@
 # RockChip MP4 Firmware Tools
-
+本仓库已经停止支持了哦，如果，以下展示的为新版本MD文件喵，请不要继续拉取该仓库去继续游玩了哦，你可以到RockChip_MP4_firmware_tools以继续拉取使用喵
 > 版本 **0.0.4**（Beta，CLI 参数与模块 API 可能变动）· Java 8 字节码 · GPL-3.0
 
 早期瑞芯微（Rockchip）MP3/MP4 固件解包工具集，纯 Java（Java 8 字节码）+ Swing。
