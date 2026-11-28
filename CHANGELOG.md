@@ -4,6 +4,48 @@
 
 版本号规则：`0.0.x` 为 Beta 阶段（CLI 参数与模块 API 可能变动），首个对外版本为 `0.0.1Beta`。
 
+## [0.0.4] - 2026-11-07
+
+项目更名与命名空间统一，彻底弃用旧名 `sbrkcp`。
+
+### 变更（不兼容）
+
+- **项目更名**：`sbrkcp` → `RockChip_MP4_Firmware_tools`（修正早期 `Frimware` 笔误为 `Firmware`），
+  目录名、启动脚本、打包产物名（`RockChip_MP4_Firmware_tools.exe` / `-cli.exe` / `-0.0.4Beta-win-x64.zip`）同步更换。
+- **包名**：根包 `sbrkcp` → `rockchip.mp4.firmware.tools`，子包 `api` / `core` / `boot` / `modules.*` 随之迁移，
+  全部 Java 包的 `package` 与 `import` 声明、模块 jar 内的
+  `META-INF/services/rockchip.mp4.firmware.tools.api.FirmwareModule` 一并更新。
+- **模块契约接口**：`SbrkcpModule` → `FirmwareModule`（文件同步更名为 `FirmwareModule.java`）。
+- **系统属性**：`-Dsbrkcp.base` → `-Dfwt.base`，`-Dsbrkcp.out` → `-Dfwt.out`。
+- **模块 API 版本**：`API_VERSION` 由 1 升至 2，各模块 `ModuleInfo.apiVersion` 同步为 2、版本号升至 `0.0.4`。
+  **旧版本模块 jar 需重新编译**，不能直接沿用。
+
+### 说明
+
+- 本次为纯命名与结构更名，功能与解包结果不变；`--selftest` 仍为 PASS 4 / FAIL 2
+  （`U6.BIN`、`Image.code.bin` 两份样本未入库）。
+
+## [0.0.3] - 2026-10-25
+
+围绕"少点几下"的操作体验改造：拖入即用、输出目录记忆。
+
+### 新增
+
+- **拖放即解包**：把固件拖到主窗口任意位置（含日志区）即可切换匹配模块、填入输入并自动开始；
+  输出目录由程序按"记忆根目录 / 文件名主干"生成，目录内已有产物时只填入不启动，交回用户确认。
+- **启动参数即解包**：`java -jar boot.jar <固件>` 由"仅预选"改为"预选并开始"，配套的
+  `RockChip_MP4_Firmware_tools一键启动.bat` 支持把固件直接拖到脚本图标上，取第一个文件透传给 boot.jar。
+- **输出目录记忆**：新增 `ModuleContext#lastOutputDir / rememberInputDir / rememberOutputDir`
+  （default 方法，旧模块 jar 不需重写即可加载），主窗与「界面文案」面板均持久化输入目录、
+  输出目录，重启后自动回填。
+- **`InputPanel` 契约**：`AbstractModulePanel` 与 `StringsPanel` 实现 `setInputFile / runNow`，
+  宿主通过统一接口投喂输入，不再按具体面板类型分支。
+
+### 变更
+
+- 模块面板的输出目录默认值改为"上次使用目录"，首次运行仍回落到 `unpacked`。
+- 面板浏览输入后自动建议输出到"记忆根目录 / 文件名主干"，仅在用户未手改输出时覆盖。
+
 ## [0.0.2] - 2026-10-24
 
 在 0.0.1Beta 基础上补充文本/字符串抽取与 ROCK 表分析能力，并调整界面文案。
@@ -17,29 +59,8 @@
 - **CLI 入口**：`RockCli` 与 `core.text.StringsRunner`（`--headless strings`），可在命令行直接调用上述能力。
 - **GUI**：新增「界面文案」模块 `dist/other/strings.jar`（`StringsModule` / `StringsPanel`），并调整主界面文案。
 - **版本标识**：统一为 `0.0.2`，5 个模块的 `ModuleInfo.version` 同步。
-
-### 变更
-
-- `--headless` 新增 `strings` 与 `rock` 两个子命令；`strings` 支持
-  `--format`（csv/txt/json/md，可逗号多选）/ `--lang` / `--strategies` / `--min-len` /
-  `--bare-limit` / `--dedup` / `--no-dedup` / `--strip` / `--quiet`。
-- 「界面文案」从 boot 内置入口改为**独立模块 jar**（`dist/other/strings.jar`，id `strings`）：
-  面板与 `createPanel` 移入 `sbrkcp.modules.strings`，抽取执行逻辑下沉到 `core.text.StringsRunner`，
-  `boot` 不再持有任何字符串 UI 类；模块随其余 jar 一起被 `--list-modules` 列出。
-
-### 已知问题
-
-- **RK26 系列等部分固件暂时不可用**：手上的 RK26 整机固件（`.RFW` 外壳）里，`ROCK` 头压在
-  外层 `WFKR` 头之后的 `0x200`，而签名判定只认文件首 4 字节，`--headless rock` 直接以
-  exit 1 结束、`notes` 为空。把该文件从 `0x200` 切出、丢掉外层头后再喂，同一份代码可解出
-  67 条目录 / 2 个字库 / 1 个索引表 / 26815 条明文，说明卡在**入口不支持嵌套偏移的头**，
-  而非解析内核；补上「自动定位 `ROCK` 头偏移」前，RK26 整包一律不可用。
-  （详见 README §7 第 1 条、§5.7）
-- `rock` 只有命令行入口，**无 GUI**；`usage()` 中也未列出 `--headless rock`（本项目无 `--help`）。
-- 字符串抽取对加密镜像只能给出「疑似 / 非加密」判定，**抽不出可用文案**；S4/S5/S7 各有
-  5000 条硬上限，达上限即截断；S9 的加密口径与 `fuckrkimg` 的 `ENCRYPTED` 判定不是同一套阈值
-  （`样本 C` 两边结论相反），加密与否以 `fuckrkimg` 为准。
-- `--selftest` 仍为 6 项（未覆盖 `strings` / `rock`），这两项回归需手工执行。
+- **模块化**：「界面文案」以独立模块 jar（id `strings`）交付，面板与 `createPanel` 归入
+  `rockchip.mp4.firmware.tools.modules.strings`，抽取执行逻辑下沉 `core.text.StringsRunner`，`boot` 不再持有字符串 UI 类。
 
 ## [0.0.1Beta] - 2026-10-18
 
@@ -48,9 +69,9 @@ boot + 模块插件式结构成型，4 个模块在 5 个真实样本上跑通�
 
 ### 新增
 
-- **模块契约** `sbrkcp.api`：`SbrkcpModule` / `ModuleInfo` / `UnpackOptions` /
+- **模块契约** `rockchip.mp4.firmware.tools.api`：`FirmwareModule` / `ModuleInfo` / `UnpackOptions` /
   `UnpackResult` / `Entry` / `ProgressListener` / `ModuleContext` / `AbstractModulePanel`。
-- **解析内核** `sbrkcp.core`：
+- **解析内核** `rockchip.mp4.firmware.tools.core`：
   - `BigFile` 大文件随机读写（>2GB 安全）。
   - `Firmware` 固件类型探测（RKRS / KRDL / WFKR / 加密镜像）与分区表、RKW 文件表解析。
   - `Rkrs` RKRS 容器识别与索引解码（含 `0x800` 索引表、8 字节索引项、尾签处理）。
@@ -66,7 +87,7 @@ boot + 模块插件式结构成型，4 个模块在 5 个真实样本上跑通�
 - **可信段/疑似伪段诊断**：`RawImage.Segment` 记录段首 `f3` 与段内取值种类数，
   `unpack_report.txt` 逐段输出 `f3` 并与导出张数汇总为
   `裸图段 N 段 / M 张（可信段 a 段 / b 张）`。伪段照常导出，不静默删数据。
-  实测 `样本 A`：`part2`/`part3` 各 53 张中可信 31 张，`part0`/`part1` 的 6+6 张全部不可信
+  实测 `ROCK.RFW`：`part2`/`part3` 各 53 张中可信 31 张，`part0`/`part1` 的 6+6 张全部不可信
   （人工图像判读为噪声，非 UI，印证诊断口径）。
 - **模块**：
   - `fuckrkw` — `.RKW` 解包，KRDL 文件表 + 按原路径导出（不递归内嵌其它格式）。
@@ -84,8 +105,8 @@ boot + 模块插件式结构成型，4 个模块在 5 个真实样本上跑通�
   外部表现是后半批条目连续「非图条目/解码失败」，是最难定位的一类回归，故单列门禁。
 - **构建**：`build.bat` / `build.sh`（编译、打包、模块自检、`clean`）。
 - **自包含 EXE**：`pack_exe.bat`（`jlink` 裁剪运行时 + `jpackage` app-image + zip），
-  产物 `dist\exe\sbrkcp-0.0.1Beta-win-x64.zip`，目标机器无需安装 Java。
-  双启动器：`sbrkcp.exe`（GUI）、`sbrkcp-cli.exe`（带控制台，供 `--selftest` / `--headless`）。
+  产物 `dist\exe\RockChip_MP4_Firmware_tools-0.0.4Beta-win-x64.zip`，目标机器无需安装 Java。
+  双启动器：`rockchip.mp4.firmware.tools.exe`（GUI）、`RockChip_MP4_Firmware_tools-cli.exe`（带控制台，供 `--selftest` / `--headless`）。
   包内说明 `packaging/README_EXE.txt`。
 - **文档**：`README.md`（含格式实测结论与已知限制）、`CONTRIBUTING.md`、`LICENSE`(GPL-3.0)。
 - **回归**：`baseline/baseline.json` + `--selftest`，5 样本 PASS 5 / FAIL 0。
@@ -99,7 +120,7 @@ boot + 模块插件式结构成型，4 个模块在 5 个真实样本上跑通�
     `Engine.runRkw` 在报告中记录「内嵌资源 N 个已原样导出，未做二次解析」并提示改用 `fuckbmp0`。
   - GUI `fuckrkw` 面板只保留「只列清单」「垂直翻转」，无任何递归开关。
   - CLI 不提供 `--nested`，传该参数会按未知参数报错。
-  - 影响：`样本 B` 解包 PNG 由 618 变为 0、文件仍为 29；需要图片时对
+  - 影响：`OPPOS9.RKW` 解包 PNG 由 618 变为 0、文件仍为 29；需要图片时对
     `files/RESOURCE/BID/BMP0.BIN` 单独跑 `fuckbmp0`（实测 618 张，与旧行为一致）。
 - **`--selftest` 增加外壳内容门禁**：baseline 支持 `"filesFingerprint"`，对 `out/files/`
   按相对路径排序后逐条混入 `相对路径|字节数|内容` 做 MD5。外壳模块 PNG 恒为 0，
@@ -110,7 +131,7 @@ boot + 模块插件式结构成型，4 个模块在 5 个真实样本上跑通�
 - 裸图段记录长度改为 `(0x200 + w*h*2 + 3) & ~3`。原实现按 0x200 对齐，
   在 `part2` 上会因长度多算而提前断链，少收约 5 条；4 字节对齐后链能连续走到段尾。
 - **宽度/高度下界由 1 提升到 4**，剔除由像素数据误判出的 1x1 / 1x2 退化伪头。
-  实测 `样本 A` 原 151 张中，`part0`/`part3` 段尾孤立假头（+3/+4）属此类。
+  实测 `ROCK.RFW` 原 151 张中，`part0`/`part3` 段尾孤立假头（+3/+4）属此类。
 - **`f3` 标志位由"白名单"降级为"可信度诊断"**。`+4` 处的 u16 在真实 UI 记录上恒为 `0x0018`，
   但只覆盖 `part2`/`part3` 的前 31 张，其余资源取 `w`/`h`/随机值；作硬过滤会误杀真实资源，
   故仅在报告中标注，不参与判定。
@@ -140,7 +161,7 @@ boot + 模块插件式结构成型，4 个模块在 5 个真实样本上跑通�
   验证：1270 条逐条像素 MD5 与独立参考解码器 **0 条不一致**（comp=0 1063 / comp=1 207，
   含 `0xFF` 扩展 172 条）；抽 10 条（400×700、400×240、24×170、60×60 等）PNG 逐像素零差异；
   `BMP0.BIN` 指纹由 `791f7316…` 更新为 `3228c404…`（张数仍 1270）。
-- **`BMP0.BIN` 兼容 RK28 SDK V1.2 的 14 字节块头（另一份 BMP0 归档，2624 条）**，`core/Rkrs.java` 三处：
+- **`BMP0.BIN` 兼容 RK28 SDK V1.2 的 14 字节块头（样本 B，2624 条）**，`core/Rkrs.java` 三处：
   1. 新增 `headerLen()` 自适应：RAW（comp 0/5）由 `length - w*h*bpp` 反推（恰等 8 / 14，
      `(8,14]` 视为 8 字节头带尾部残留，`>14` 视为 14 字节头带残留）；RLE（comp 1）长度不可反推，
      改看 `+8` 处 6 字节是否全 `0xCD`，解码未铺满时 8/14 再互试一次。原先写死 8 字节，
@@ -148,11 +169,11 @@ boot + 模块插件式结构成型，4 个模块在 5 个真实样本上跑通�
   2. `comp = 5` 的第 4 字节是**真实 alpha**（0~255 梯度），不再按填充位补 `0xFF`，
      也不参与色键改写；仅 `comp = 0` 补 `A=255`；
   3. 洋红色键判定改为**逐像素、按 4 字节边界**：原用跨像素的字节模式扫描，会把上一像素的
-     `A` 与下一像素的 `B/G` 凑成假洋红，连带把第三通道清成 0（样本 E-2 实测命中 20 条）。
-  验证：样本 E-2 2624 条逐条像素 MD5 与独立参考解码器 **0 条不一致**
+     `A` 与下一像素的 `B/G` 凑成假洋红，连带把第三通道清成 0（样本 B 实测命中 20 条）。
+  验证：样本 B 2624 条逐条像素 MD5 与独立参考解码器 **0 条不一致**
   （comp 0:842 / 1:402 / 5:1380），8 个金标准 MD5 探针全部命中，导 PNG 2624 张；
   视觉抽检 `comp=0/1/5` 各一张（800×480 启动图、散景图、均衡器界面）均无花屏与通道错乱。
-  样本 E-1（1270 条）指纹保持 `3228c404…` 不变。
+  样本 A（1270 条）指纹保持 `3228c404…` 不变。
 - **`Fat` 目录遍历三处错读**（`core/Fat.java`）：
   1. 短名大小写标志在 `+0x0C`，原实现把 `0x08`（仅基名小写）与 `0x10`（仅扩展名小写）
      一起套到整名上，`MUSIC1.MP3` 被误写成 `music1.mp3` 之类；改为两者独立处理，
@@ -178,7 +199,7 @@ boot + 模块插件式结构成型，4 个模块在 5 个真实样本上跑通�
   `--app-content`、`--input` 只留 `boot.jar`；`ModuleLoader.loadOne` 另按 provider 类名
   去重（`Set<String> seen`）作为兜底。
 - RFW 裸图导出条目缺少分区归属，文件名增加 `partN_` 前缀，自检可还原分区分布。
-- `SelfTest` 期望值随判据同步：`样本 A` 由 PNG 151 / `[15, 12, 59, 65]` 更新为
+- `SelfTest` 期望值随判据同步：`ROCK.RFW` 由 PNG 151 / `[15, 12, 59, 65]` 更新为
   PNG 118 / `[6, 6, 53, 53]`，指纹同步为 `96644919ea88d9f697c95469fffaec1f`。
   `part2` 与 `part3` 各 53 张、尺寸序列 94% 一致（差异集中在 idx 41~43）。
 
@@ -197,10 +218,10 @@ boot + 模块插件式结构成型，4 个模块在 5 个真实样本上跑通�
 
 - **`BMP0.BIN` 花屏已于 2026-10-18 修复**（RLE `0xFF` 后 4 字节扩展数按单字节读、块头宽高按 u8 读、
   未压缩块第 4 字节当 alpha、块头写死 8 字节、色键跨像素误判）。当前两批真机样本逐条像素对拍
-  均与参考解码器完全一致：样本 E-1 1270 条（8 字节头）、样本 E-2 2624 条（14 字节头，含 comp=5 真 alpha）；
+  均与参考解码器完全一致：样本 A 1270 条（8 字节头）、样本 B 2624 条（14 字节头，含 comp=5 真 alpha）；
   `--selftest` 的 `BMP0.BIN` 指纹门禁已更新为 `3228c404…`。二阶段
   `files/RESOURCE/BID/BMP0.BIN` 张数 618 仍只作参照告警（该内嵌样本未逐条对拍）。
-- 不支持加密镜像（`样本 C`、`样本 D` 仅识别）。
+- 不支持加密镜像（`U6.BIN`、`Image.code.bin` 仅识别）。
 - 裸图段判据为启发式，张数会随实现细节漂移（曾出现 118~183 张的不同结果，当前 118）。
 - 裸图段像素格式（565/555/BGR）在不同分辨率下表现不一，未逐段自适应。
 - `Fat` L1 已在真机 FAT16 镜像与合成镜像上实测（`tools\fat_ref.py` 全量对拍 diff=0），

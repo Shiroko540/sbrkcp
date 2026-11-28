@@ -19,8 +19,8 @@ build.bat selftest
 - **编码**：所有源码 UTF-8 无 BOM，缩进 4 空格，行尾 LF。
 - **语言级别**：`--release 8`。不要使用 `List.of` / `var` / `record` / switch 表达式等 8 以上语法；
   集合字面量用 `Collections.singletonList` / `Arrays.asList`。
-- **模块隔离**：模块 jar 中不得打入 `sbrkcp/api`、`sbrkcp/core` 的任何 class；
-  模块只通过 `SbrkcpModule` 契约与 `Engine` 等 core 公共方法工作。
+- **模块隔离**：模块 jar 中不得打入 `rockchip/mp4/firmware/tools/api`、`rockchip/mp4/firmware/tools/core` 的任何 class；
+  模块只通过 `FirmwareModule` 契约与 `Engine` 等 core 公共方法工作。
 - **失败隔离**：模块加载、单模块解包均需 `catch Throwable`，一个模块崩溃不得拖垮 boot。
 - **无子进程**：boot 进程内不得 `exec` 外部程序。
 - **不写死偏移**：容器起点、`delta`、压缩标志位（本批固件在 `+6`，旧固件在 `+5`）等
@@ -29,10 +29,10 @@ build.bat selftest
 
 ## 4. 新增一个模块
 
-1. 建 `src/modules/<name>/sbrkcp/modules/<pkg>/`，实现 `SbrkcpModule`：
+1. 建 `src/modules/<name>/rockchip/mp4/firmware/tools/modules/<pkg>/`，实现 `FirmwareModule`：
    `info()`、`unpack(...)`、`createPanel(...)`。
 2. 面板继承 `AbstractModulePanel`，实现 `collectOptions()` 与 `setInputFile(File)`。
-3. 在 `src/modules/<name>/resources/META-INF/services/sbrkcp.api.SbrkcpModule`
+3. 在 `src/modules/<name>/resources/META-INF/services/rockchip.mp4.firmware.tools.api.FirmwareModule`
    写明实现类全名（单行，文件必须在 jar 根下的 `META-INF/services/`）。
 4. 在 `build.bat` / `build.sh` 里加一条 `build_module` 调用，产物放 `dist/main` 或 `dist/other`。
 5. 在 `baseline/baseline.json` 与 `SelfTest.defaults()` 中同步期望值（两处必须一致）。
