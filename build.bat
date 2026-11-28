@@ -1,6 +1,6 @@
 @echo off
 rem ============================================================
-rem  sbrkcp build script (Windows / cmd)  -- ASCII only on purpose
+rem  RockChip MP4 Firmware Tools build script (Windows / cmd)  -- ASCII only on purpose
 rem    build.bat            compile + package into dist\
 rem    build.bat selftest   compile + package + run baseline selftest
 rem    build.bat clean      remove build output and jars
@@ -48,7 +48,16 @@ if errorlevel 1 (
 )
 if errorlevel 1 goto :fail
 
-"%JAR%" --create --file "%ROOT%\dist\boot.jar" --main-class sbrkcp.boot.BootMain -C "%ROOT%\build\bootjar" .
+rem bundle launcher assets (startup splash + window icon) into boot.jar,
+rem so the packaged exe finds boot.png / icon.png without any external files
+if exist "%ROOT%\src\boot.png" copy /y "%ROOT%\src\boot.png" "%ROOT%\build\bootjar\boot.png" >nul
+if exist "%ROOT%\src\icon.png" copy /y "%ROOT%\src\icon.png" "%ROOT%\build\bootjar\icon.png" >nul
+
+rem bundle language files (src\launages\*.txt -> launages/ in boot.jar),
+rem so a packaged exe still has all locales; external dist\launages\ overrides them
+if exist "%ROOT%\src\launages" xcopy /y /i /q "%ROOT%\src\launages\*.txt" "%ROOT%\build\bootjar\launages\" >nul
+
+"%JAR%" --create --file "%ROOT%\dist\boot.jar" --main-class rockchip.mp4.firmware.tools.boot.BootMain -C "%ROOT%\build\bootjar" .
 if errorlevel 1 goto :fail
 
 echo [3/5] compile modules and pack jars
@@ -58,6 +67,8 @@ call :build_module fuckrfw   "%ROOT%\dist\main\fuckrfw.jar"
 if errorlevel 1 goto :fail
 call :build_module fuckrkimg "%ROOT%\dist\main\fuckrkimg.jar"
 if errorlevel 1 goto :fail
+call :build_module fuckdecomp "%ROOT%\dist\main\fuckdecomp.jar"
+if errorlevel 1 goto :fail
 call :build_module fuckbmp0  "%ROOT%\dist\other\fuckbmp0.jar"
 if errorlevel 1 goto :fail
 call :build_module strings  "%ROOT%\dist\other\strings.jar"
@@ -66,17 +77,17 @@ if errorlevel 1 goto :fail
 echo [4/5] check artifacts
 if not exist "%ROOT%\dist\main\fuckit\rockchip" mkdir "%ROOT%\dist\main\fuckit\rockchip"
 if not exist "%ROOT%\dist\main\fuckit\rockchip\.gitkeep" type nul > "%ROOT%\dist\main\fuckit\rockchip\.gitkeep"
-for %%f in ("%ROOT%\dist\boot.jar" "%ROOT%\dist\main\fuckrkw.jar" "%ROOT%\dist\main\fuckrfw.jar" "%ROOT%\dist\main\fuckrkimg.jar" "%ROOT%\dist\other\fuckbmp0.jar" "%ROOT%\dist\other\strings.jar") do (
+for %%f in ("%ROOT%\dist\boot.jar" "%ROOT%\dist\main\fuckrkw.jar" "%ROOT%\dist\main\fuckrfw.jar" "%ROOT%\dist\main\fuckrkimg.jar" "%ROOT%\dist\main\fuckdecomp.jar" "%ROOT%\dist\other\fuckbmp0.jar" "%ROOT%\dist\other\strings.jar") do (
   for %%s in (%%f) do echo     %%~nxs  %%~zs bytes
 )
 
 echo [5/5] module load check
-"%JAVA%" -Dfile.encoding=UTF-8 -Dsbrkcp.base="%ROOT%\dist" -jar "%ROOT%\dist\boot.jar" --list-modules
+"%JAVA%" -Dfile.encoding=UTF-8 -Dfwt.base="%ROOT%\dist" -jar "%ROOT%\dist\boot.jar" --list-modules
 
 if /i "%~1"=="selftest" (
   echo.
   echo == selftest ==
-  "%JAVA%" -Dfile.encoding=UTF-8 -Dsbrkcp.base="%ROOT%\dist" -jar "%ROOT%\dist\boot.jar" --selftest --samples "%ROOT%\samples"
+  "%JAVA%" -Dfile.encoding=UTF-8 -Dfwt.base="%ROOT%\dist" -jar "%ROOT%\dist\boot.jar" --selftest --samples "%ROOT%\samples"
   if errorlevel 1 exit /b 4
 )
 
@@ -110,6 +121,7 @@ del /q "%ROOT%\dist\boot.jar" 2>nul
 del /q "%ROOT%\dist\main\fuckrkw.jar"   2>nul
 del /q "%ROOT%\dist\main\fuckrfw.jar"   2>nul
 del /q "%ROOT%\dist\main\fuckrkimg.jar" 2>nul
+del /q "%ROOT%\dist\main\fuckdecomp.jar" 2>nul
 del /q "%ROOT%\dist\other\fuckbmp0.jar" 2>nul
 del /q "%ROOT%\dist\other\strings.jar"  2>nul
 echo done

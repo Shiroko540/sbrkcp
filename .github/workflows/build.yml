@@ -26,7 +26,9 @@ jobs:
           test -f dist/main/fuckrkw.jar
           test -f dist/main/fuckrfw.jar
           test -f dist/main/fuckrkimg.jar
+          test -f dist/main/fuckdecomp.jar
           test -f dist/other/fuckbmp0.jar
+          test -f dist/other/strings.jar
 
   windows:
     name: 编译与打包（Windows / JDK 17）
@@ -47,6 +49,8 @@ jobs:
             'dist/main/fuckrkw.jar',
             'dist/main/fuckrfw.jar',
             'dist/main/fuckrkimg.jar',
-            'dist/other/fuckbmp0.jar') | ForEach-Object {
+            'dist/main/fuckdecomp.jar',
+            'dist/other/fuckbmp0.jar',
+            'dist/other/strings.jar') | ForEach-Object {
               if (-not (Test-Path $_)) { throw "缺少产物: $_" }
             }

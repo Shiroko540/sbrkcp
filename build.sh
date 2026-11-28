@@ -1,5 +1,5 @@
 #!/bin/sh
-# sbrkcp build script (POSIX sh / Git Bash / WSL / macOS)
+# RockChip MP4 Firmware Tools build script (POSIX sh / Git Bash / WSL / macOS)
 # 用法：
 #   ./build.sh            编译并打包
 #   ./build.sh selftest   编译、打包并跑内置回归自检
@@ -24,7 +24,8 @@ clean() {
   echo "清理 build/ 与 dist/*.jar"
   rm -rf build/bootjar build/mods
   rm -f dist/boot.jar dist/main/fuckrkw.jar dist/main/fuckrfw.jar \
-        dist/main/fuckrkimg.jar dist/other/fuckbmp0.jar dist/other/strings.jar
+        dist/main/fuckrkimg.jar dist/main/fuckdecomp.jar \
+        dist/other/fuckbmp0.jar dist/other/strings.jar
 }
 
 if [ "$1" = "clean" ]; then
@@ -46,7 +47,7 @@ if ! "$JAVAC" --release 8 -encoding UTF-8 -nowarn -d build/bootjar @build/tmp/so
   "$JAVAC" -source 8 -target 8 -encoding UTF-8 -nowarn -d build/bootjar @build/tmp/sources_boot.txt
 fi
 
-"$JAR" --create --file dist/boot.jar --main-class sbrkcp.boot.BootMain -C build/bootjar .
+"$JAR" --create --file dist/boot.jar --main-class rockchip.mp4.firmware.tools.boot.BootMain -C build/bootjar .
 
 echo "[3/5] 编译模块并打包"
 build_module() {
@@ -66,6 +67,7 @@ build_module() {
 build_module fuckrkw   dist/main/fuckrkw.jar
 build_module fuckrfw   dist/main/fuckrfw.jar
 build_module fuckrkimg dist/main/fuckrkimg.jar
+build_module fuckdecomp dist/main/fuckdecomp.jar
 build_module fuckbmp0  dist/other/fuckbmp0.jar
 build_module strings  dist/other/strings.jar
 
@@ -75,13 +77,13 @@ mkdir -p dist/main/fuckit/rockchip
 ls -l dist/boot.jar dist/main/*.jar dist/other/*.jar
 
 echo "[5/5] 模块加载自检"
-"$JAVA" -Dfile.encoding=UTF-8 -Dsbrkcp.base="$ROOT/dist" \
+"$JAVA" -Dfile.encoding=UTF-8 -Dfwt.base="$ROOT/dist" \
   -jar dist/boot.jar --list-modules
 
 if [ "$1" = "selftest" ]; then
   echo
   echo "== 回归自检 =="
-  "$JAVA" -Dfile.encoding=UTF-8 -Dsbrkcp.base="$ROOT/dist" \
+  "$JAVA" -Dfile.encoding=UTF-8 -Dfwt.base="$ROOT/dist" \
     -jar dist/boot.jar --selftest --samples "$ROOT/samples"
 fi
 

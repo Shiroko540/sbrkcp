@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """fat_ref.py -- FAT12/FAT16/FAT32 独立参考解码器（零第三方依赖）。
 
-用途：给 sbrkcp 的 L1 解包（Fat.java）做独立对拍。本文件不参与产品路径，
+用途：给 RockChip MP4 Firmware Tools 的 L1 解包（Fat.java）做独立对拍。本文件不参与产品路径，
 只实现 README 描述的语义，便于离线核对路径集合、文件大小与逐文件 MD5。
 
 用法：
